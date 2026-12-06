@@ -13,14 +13,26 @@ st.set_page_config(page_title="ATMA - Portal Inteligente de Logística", layout=
 st.title("🚜 ATMA - Sistema Híbrido de Clasificación y Coordinación Logística")
 st.markdown("---")
 
-# ========================================== 
+# ==========================================
 # CLASE DEL AGENTE INTEGRADA PARA FUNCIONAMIENTO LOCAL/AUTÓNOMO
 # ==========================================
 class AgenteHibridoATMA:
-    def __init__(self, ruta_svm="resultados_texto_atma/modelo_svm.pkl",
-                 ruta_tfidf="resultados_texto_atma/vectorizador_tfidf.pkl",
-                 ruta_cnn="resultados_visual_atma/mejor_modelo_cabecera.keras",
-                 ruta_clases="resultados_visual_atma/clases.json"):
+    def __init__(self, ruta_svm="modelo_svm.pkl",
+                 ruta_tfidf="vectorizador_tfidf.pkl",
+                 ruta_cnn="mejor_modelo_cabecera.keras",
+                 ruta_clases="clases.json"):
+        
+        # Intentar cargar desde la raíz primero (óptimo para tu GitHub plano)
+        # Si no, buscar en la carpeta de resultados como fallback alternativo
+        if not os.path.exists(ruta_svm):
+            ruta_svm = os.path.join("resultados_texto_atma", "modelo_svm.pkl")
+        if not os.path.exists(ruta_tfidf):
+            ruta_tfidf = os.path.join("resultados_texto_atma", "vectorizador_tfidf.pkl")
+        if not os.path.exists(ruta_cnn):
+            ruta_cnn = os.path.join("resultados_visual_atma", "mejor_modelo_cabecera.keras")
+        if not os.path.exists(ruta_clases):
+            ruta_clases = os.path.join("resultados_visual_atma", "clases.json")
+
         try:
             self.vectorizador = joblib.load(ruta_tfidf)
             self.modelo_texto = joblib.load(ruta_svm)
@@ -97,11 +109,11 @@ agente_local = obtener_agente()
 # Barra lateral de control e información
 st.sidebar.header("📡 Estado de la Infraestructura")
 if agente_local.nlp_listo and agente_local.visual_listo:
-    st.sidebar.success("Modelos de IA: Cargados Localmente")
+    st.sidebar.success("Modelos de IA: Cargados Correctamente")
 elif agente_local.nlp_listo:
     st.sidebar.warning("Modelos de IA: NLP cargado / Visual no encontrado")
 else:
-    st.sidebar.error("Modelos de IA: No cargados. Verifique las carpetas de resultados")
+    st.sidebar.error("Modelos de IA: No cargados. Verifique los archivos en el repositorio")
 
 st.sidebar.info("Esta interfaz procesa solicitudes de movimiento de maquinaria agrícola ejecutando modelos NLP (SVM) y de Visión (EfficientNetB0) de forma autónoma.")
 
@@ -129,7 +141,7 @@ if st.button("🚀 Procesar Solicitud con Agente Inteligente"):
     if not texto_usuario and archivo_imagen is None:
         st.warning("Debe ingresar al menos un texto o cargar una imagen.")
     else:
-        with st.spinner("El agente híbrido está analizando los datos..."):
+        with st.spinner("El agente híbrido está analizando los datos... "):
             ruta_local_img = None
             if archivo_imagen is not None:
                 with open("temp_web_upload.jpg", "wb") as f:
@@ -137,7 +149,6 @@ if st.button("🚀 Procesar Solicitud con Agente Inteligente"):
                 ruta_local_img = "temp_web_upload.jpg"
 
             try:
-                # Ejecución autónoma utilizando el modelo cargado directamente en Streamlit
                 resultado = agente_local.procesar_solicitud(texto=texto_usuario, ruta_imagen=ruta_local_img)
 
                 st.success("¡Análisis del Agente Completado con Éxito!")
