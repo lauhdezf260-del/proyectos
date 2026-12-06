@@ -6,7 +6,7 @@
       "provenance": [],
       "toc_visible": true,
       "mount_file_id": "1M6RXqIXqgOCMGyYro0cq1_AdIHW3C-YS",
-      "authorship_tag": "ABX9TyOOSSnI5P9J8ac1DV7P1UkA",
+      "authorship_tag": "ABX9TyMGyCOyDcP6SO1xfAJVqVv4",
       "include_colab_link": true
     },
     "kernelspec": {
@@ -4078,7 +4078,7 @@
       "metadata": {
         "colab": {
           "base_uri": "https://localhost:8080/",
-          "height": 287
+          "height": 304
         },
         "id": "126cd9fd",
         "outputId": "c3604bce-b40d-4c22-cf60-abf25548f575"
@@ -5064,6 +5064,595 @@
           "text": [
             "Archivo 'app.py' de Streamlit creado correctamente y listo para su ejecucion.\n"
           ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "f0b84b7c",
+        "outputId": "92fa3e36-9ba5-4292-a843-bc3536be6648"
+      },
+      "source": [
+        "import os\n",
+        "from pathlib import Path\n",
+        "\n",
+        "def listar_archivos_generados():\n",
+        "    carpetas = {\n",
+        "        \"Resultados NLP & Texto\": Path(\"resultados_texto_atma\"),\n",
+        "        \"Resultados Clasificador Visual\": Path(\"resultados_visual_atma\"),\n",
+        "        \"Dataset Visual Preparado (Muestras)\": Path(\"dataset_visual_atma\")\n",
+        "    }\n",
+        "\n",
+        "    print(\"=== REPOSITORIO DE ARCHIVOS GENERADOS ===\\n\")\n",
+        "    for nombre, ruta in carpetas.items():\n",
+        "        print(f\"📁 {nombre} ({ruta}/):\")\n",
+        "        if ruta.exists() and ruta.is_dir():\n",
+        "            # Listar primeros 10 archivos para evitar sobrecargar la salida\n",
+        "            archivos = sorted(list(ruta.rglob(\"*\")))\n",
+        "            archivos_filtrados = [a for a in archivos if a.is_file()]\n",
+        "\n",
+        "            if not archivos_filtrados:\n",
+        "                print(\"   (Carpeta vacía o solo contiene directorios)\")\n",
+        "            else:\n",
+        "                for arch in archivos_filtrados[:10]:\n",
+        "                    # Calcular tamaño aproximado\n",
+        "                    tamano_mb = arch.stat().st_size / (1024 * 1024)\n",
+        "                    print(f\"   📄 {arch.name} ({tamano_mb:.2f} MB)\")\n",
+        "                if len(archivos_filtrados) > 10:\n",
+        "                    print(f\"   ... y {len(archivos_filtrados) - 10} archivos más.\")\n",
+        "        else:\n",
+        "            print(\"   ❌ Esta carpeta aún no ha sido generada o procesada.\")\n",
+        "        print()\n",
+        "\n",
+        "listar_archivos_generados()"
+      ],
+      "execution_count": 17,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "=== REPOSITORIO DE ARCHIVOS GENERADOS ===\n",
+            "\n",
+            "📁 Resultados NLP & Texto (resultados_texto_atma/):\n",
+            "   📄 dataset_120_procesado.csv (0.02 MB)\n",
+            "   📄 matriz_confusion_svm.png (0.26 MB)\n",
+            "   📄 metricas_svm.csv (0.00 MB)\n",
+            "   📄 modelo_svm.pkl (0.02 MB)\n",
+            "   📄 predicciones_svm.csv (0.00 MB)\n",
+            "   📄 reporte_clasificacion_svm.csv (0.00 MB)\n",
+            "   📄 vectorizador_tfidf.pkl (0.01 MB)\n",
+            "\n",
+            "📁 Resultados Clasificador Visual (resultados_visual_atma/):\n",
+            "   📄 inventario_imagenes.csv (0.04 MB)\n",
+            "   📄 manifiesto_dataset_visual.csv (0.05 MB)\n",
+            "   📄 mejor_modelo_cabecera.keras (16.37 MB)\n",
+            "\n",
+            "📁 Dataset Visual Preparado (Muestras) (dataset_visual_atma/):\n",
+            "   📄 aspersora_00018.jpg (0.02 MB)\n",
+            "   📄 aspersora_00019.jpg (0.02 MB)\n",
+            "   📄 aspersora_00020.jpg (0.02 MB)\n",
+            "   📄 aspersora_00021.jpg (0.02 MB)\n",
+            "   📄 cabezal_00039.jpg (0.02 MB)\n",
+            "   📄 cabezal_00040.jpg (0.02 MB)\n",
+            "   📄 cabezal_00041.jpg (0.01 MB)\n",
+            "   📄 cosechadora_00061.jpg (0.01 MB)\n",
+            "   📄 cosechadora_00062.jpg (0.01 MB)\n",
+            "   📄 cosechadora_00063.jpg (0.02 MB)\n",
+            "   ... y 156 archivos más.\n",
+            "\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "1d9d527d",
+        "outputId": "0b808301-23bc-4b76-cd6e-e10aa4198fff"
+      },
+      "source": [
+        "import os\n",
+        "\n",
+        "# Definir los nombres de los archivos que queremos validar\n",
+        "archivos_clave = [\"app.py\", \"requirements.txt\"]\n",
+        "\n",
+        "# Si requirements.txt no existe, lo creamos con las dependencias del proyecto\n",
+        "if not os.path.exists(\"requirements.txt\"):\n",
+        "    dependencias = \"\"\"\\\n",
+        "streamlit>=1.30.0\n",
+        "flask>=3.0.0\n",
+        "pandas>=2.0.0\n",
+        "numpy>=1.23.0\n",
+        "tensorflow>=2.15.0\n",
+        "scikit-learn>=1.2.0\n",
+        "joblib>=1.3.0\n",
+        "Pillow>=10.0.0\n",
+        "requests>=2.31.0\n",
+        "\"\"\"\n",
+        "    with open(\"requirements.txt\", \"w\", encoding=\"utf-8\") as f:\n",
+        "        f.write(dependencias)\n",
+        "    print(\"✅ Archivo 'requirements.txt' generado exitosamente con sus dependencias correspondientes.\\n\")\n",
+        "\n",
+        "# Realizamos la verificación de la presencia de ambos archivos en el sistema\n",
+        "print(\"=== VERIFICACIÓN DE ARCHIVOS DE DESPLIEGUE ===\")\n",
+        "for archivo in archivos_clave:\n",
+        "    if os.path.exists(archivo):\n",
+        "        tamano_kb = os.path.getsize(archivo) / 1024\n",
+        "        print(f\"🔹 [EXISTE] {archivo} ({tamano_kb:.2f} KB)\")\n",
+        "    else:\n",
+        "        print(f\"❌ [FALTA] {archivo}\")"
+      ],
+      "execution_count": 18,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "✅ Archivo 'requirements.txt' generado exitosamente con sus dependencias correspondientes.\n",
+            "\n",
+            "=== VERIFICACIÓN DE ARCHIVOS DE DESPLIEGUE ===\n",
+            "🔹 [EXISTE] app.py (4.24 KB)\n",
+            "🔹 [EXISTE] requirements.txt (0.14 KB)\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/",
+          "height": 315
+        },
+        "id": "a606c89d",
+        "outputId": "1e9660b6-6c2d-419d-f17d-6c5fb98bb2f9"
+      },
+      "source": [
+        "from google.colab import files\n",
+        "\n",
+        "try:\n",
+        "    print(\"Iniciando la descarga de 'app.py'...\")\n",
+        "    files.download(\"app.py\")\n",
+        "\n",
+        "    print(\"Iniciando la descarga de 'requirements.txt'...\")\n",
+        "    files.download(\"requirements.txt\")\n",
+        "    print(\"Descargas iniciadas correctamente.\")\n",
+        "except Exception as e:\n",
+        "    print(\"Error al intentar descargar los archivos:\", e)"
+      ],
+      "execution_count": 19,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Iniciando la descarga de 'app.py'...\n"
+          ]
+        },
+        {
+          "output_type": "display_data",
+          "data": {
+            "text/plain": [
+              "<IPython.core.display.Javascript object>"
+            ],
+            "application/javascript": [
+              "\n",
+              "    async function download(id, filename, size) {\n",
+              "      if (!google.colab.kernel.accessAllowed) {\n",
+              "        return;\n",
+              "      }\n",
+              "      const div = document.createElement('div');\n",
+              "      const label = document.createElement('label');\n",
+              "      label.textContent = `Downloading \"${filename}\": `;\n",
+              "      div.appendChild(label);\n",
+              "      const progress = document.createElement('progress');\n",
+              "      progress.max = size;\n",
+              "      div.appendChild(progress);\n",
+              "      document.body.appendChild(div);\n",
+              "\n",
+              "      const buffers = [];\n",
+              "      let downloaded = 0;\n",
+              "\n",
+              "      const channel = await google.colab.kernel.comms.open(id);\n",
+              "      // Send a message to notify the kernel that we're ready.\n",
+              "      channel.send({})\n",
+              "\n",
+              "      for await (const message of channel.messages) {\n",
+              "        // Send a message to notify the kernel that we're ready.\n",
+              "        channel.send({})\n",
+              "        if (message.buffers) {\n",
+              "          for (const buffer of message.buffers) {\n",
+              "            buffers.push(buffer);\n",
+              "            downloaded += buffer.byteLength;\n",
+              "            progress.value = downloaded;\n",
+              "          }\n",
+              "        }\n",
+              "      }\n",
+              "      const blob = new Blob(buffers, {type: 'application/binary'});\n",
+              "      const a = document.createElement('a');\n",
+              "      a.href = window.URL.createObjectURL(blob);\n",
+              "      a.download = filename;\n",
+              "      div.appendChild(a);\n",
+              "      a.click();\n",
+              "      div.remove();\n",
+              "    }\n",
+              "  "
+            ]
+          },
+          "metadata": {}
+        },
+        {
+          "output_type": "display_data",
+          "data": {
+            "text/plain": [
+              "<IPython.core.display.Javascript object>"
+            ],
+            "application/javascript": [
+              "download(\"download_026d57a2-8908-4f55-ad66-cb14976169e5\", \"app.py\", 4343)"
+            ]
+          },
+          "metadata": {}
+        },
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Iniciando la descarga de 'requirements.txt'...\n"
+          ]
+        },
+        {
+          "output_type": "display_data",
+          "data": {
+            "text/plain": [
+              "<IPython.core.display.Javascript object>"
+            ],
+            "application/javascript": [
+              "\n",
+              "    async function download(id, filename, size) {\n",
+              "      if (!google.colab.kernel.accessAllowed) {\n",
+              "        return;\n",
+              "      }\n",
+              "      const div = document.createElement('div');\n",
+              "      const label = document.createElement('label');\n",
+              "      label.textContent = `Downloading \"${filename}\": `;\n",
+              "      div.appendChild(label);\n",
+              "      const progress = document.createElement('progress');\n",
+              "      progress.max = size;\n",
+              "      div.appendChild(progress);\n",
+              "      document.body.appendChild(div);\n",
+              "\n",
+              "      const buffers = [];\n",
+              "      let downloaded = 0;\n",
+              "\n",
+              "      const channel = await google.colab.kernel.comms.open(id);\n",
+              "      // Send a message to notify the kernel that we're ready.\n",
+              "      channel.send({})\n",
+              "\n",
+              "      for await (const message of channel.messages) {\n",
+              "        // Send a message to notify the kernel that we're ready.\n",
+              "        channel.send({})\n",
+              "        if (message.buffers) {\n",
+              "          for (const buffer of message.buffers) {\n",
+              "            buffers.push(buffer);\n",
+              "            downloaded += buffer.byteLength;\n",
+              "            progress.value = downloaded;\n",
+              "          }\n",
+              "        }\n",
+              "      }\n",
+              "      const blob = new Blob(buffers, {type: 'application/binary'});\n",
+              "      const a = document.createElement('a');\n",
+              "      a.href = window.URL.createObjectURL(blob);\n",
+              "      a.download = filename;\n",
+              "      div.appendChild(a);\n",
+              "      a.click();\n",
+              "      div.remove();\n",
+              "    }\n",
+              "  "
+            ]
+          },
+          "metadata": {}
+        },
+        {
+          "output_type": "display_data",
+          "data": {
+            "text/plain": [
+              "<IPython.core.display.Javascript object>"
+            ],
+            "application/javascript": [
+              "download(\"download_29f68ae1-34bf-4316-95da-110eef79b978\", \"requirements.txt\", 144)"
+            ]
+          },
+          "metadata": {}
+        },
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Descargas iniciadas correctamente.\n"
+          ]
+        },
+        {
+          "output_type": "stream",
+          "name": "stderr",
+          "text": [
+            "ERROR:root:Unexpected exception finding object shape\n",
+            "Traceback (most recent call last):\n",
+            "  File \"/usr/local/lib/python3.13/dist-packages/google/colab/_debugpy_repr.py\", line 57, in get_shape\n",
+            "    shape = getattr(obj, 'shape', None)\n",
+            "  File \"/usr/local/lib/python3.13/dist-packages/werkzeug/local.py\", line 318, in __get__\n",
+            "    obj = instance._get_current_object()\n",
+            "  File \"/usr/local/lib/python3.13/dist-packages/werkzeug/local.py\", line 519, in _get_current_object\n",
+            "    raise RuntimeError(unbound_message) from None\n",
+            "RuntimeError: Working outside of request context.\n",
+            "\n",
+            "This typically means that you attempted to use functionality that needed\n",
+            "an active HTTP request. Consult the documentation on testing for\n",
+            "information about how to avoid this problem.\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/",
+          "height": 89
+        },
+        "id": "df48db5e",
+        "outputId": "fd27cdbf-9fa9-4ecd-8628-c5cf09182abb"
+      },
+      "source": [
+        "from google.colab import files\n",
+        "import os\n",
+        "\n",
+        "# Rutas de los modelos entrenados\n",
+        "modelo_svm = \"resultados_texto_atma/modelo_svm.pkl\"\n",
+        "vectorizador_tfidf = \"resultados_texto_atma/vectorizador_tfidf.pkl\"\n",
+        "modelo_visual = \"resultados_visual_atma/mejor_modelo_cabecera.keras\"\n",
+        "\n",
+        "# Descarga del modelo de Texto e Intenciones\n",
+        "if os.path.exists(modelo_svm):\n",
+        "    print(\"Descargando 'modelo_svm.pkl'...\")\n",
+        "    files.download(modelo_svm)\n",
+        "else:\n",
+        "    print(\"❌ No se encontró el archivo del modelo SVM.\")\n",
+        "\n",
+        "if os.path.exists(vectorizador_tfidf):\n",
+        "    print(\"Descargando 'vectorizador_tfidf.pkl'...\")\n",
+        "    files.download(vectorizador_tfidf)\n",
+        "else:\n",
+        "    print(\"❌ No se encontró el archivo del vectorizador TF-IDF.\")\n",
+        "\n",
+        "# Descarga del modelo Visual (CNN - Keras)\n",
+        "if os.path.exists(modelo_visual):\n",
+        "    print(\"Descargando 'mejor_modelo_cabecera.keras' (esto puede tardar unos segundos por el peso)...\")\n",
+        "    files.download(modelo_visual)\n",
+        "else:\n",
+        "    print(\"❌ No se encontró el archivo del clasificador visual keras.\")"
+      ],
+      "execution_count": 20,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Descargando 'modelo_svm.pkl'...\n"
+          ]
+        },
+        {
+          "output_type": "display_data",
+          "data": {
+            "text/plain": [
+              "<IPython.core.display.Javascript object>"
+            ],
+            "application/javascript": [
+              "\n",
+              "    async function download(id, filename, size) {\n",
+              "      if (!google.colab.kernel.accessAllowed) {\n",
+              "        return;\n",
+              "      }\n",
+              "      const div = document.createElement('div');\n",
+              "      const label = document.createElement('label');\n",
+              "      label.textContent = `Downloading \"${filename}\": `;\n",
+              "      div.appendChild(label);\n",
+              "      const progress = document.createElement('progress');\n",
+              "      progress.max = size;\n",
+              "      div.appendChild(progress);\n",
+              "      document.body.appendChild(div);\n",
+              "\n",
+              "      const buffers = [];\n",
+              "      let downloaded = 0;\n",
+              "\n",
+              "      const channel = await google.colab.kernel.comms.open(id);\n",
+              "      // Send a message to notify the kernel that we're ready.\n",
+              "      channel.send({})\n",
+              "\n",
+              "      for await (const message of channel.messages) {\n",
+              "        // Send a message to notify the kernel that we're ready.\n",
+              "        channel.send({})\n",
+              "        if (message.buffers) {\n",
+              "          for (const buffer of message.buffers) {\n",
+              "            buffers.push(buffer);\n",
+              "            downloaded += buffer.byteLength;\n",
+              "            progress.value = downloaded;\n",
+              "          }\n",
+              "        }\n",
+              "      }\n",
+              "      const blob = new Blob(buffers, {type: 'application/binary'});\n",
+              "      const a = document.createElement('a');\n",
+              "      a.href = window.URL.createObjectURL(blob);\n",
+              "      a.download = filename;\n",
+              "      div.appendChild(a);\n",
+              "      a.click();\n",
+              "      div.remove();\n",
+              "    }\n",
+              "  "
+            ]
+          },
+          "metadata": {}
+        },
+        {
+          "output_type": "display_data",
+          "data": {
+            "text/plain": [
+              "<IPython.core.display.Javascript object>"
+            ],
+            "application/javascript": [
+              "download(\"download_b158a2b6-d93b-4352-ad67-003841e4b2f0\", \"modelo_svm.pkl\", 20963)"
+            ]
+          },
+          "metadata": {}
+        },
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Descargando 'vectorizador_tfidf.pkl'...\n"
+          ]
+        },
+        {
+          "output_type": "display_data",
+          "data": {
+            "text/plain": [
+              "<IPython.core.display.Javascript object>"
+            ],
+            "application/javascript": [
+              "\n",
+              "    async function download(id, filename, size) {\n",
+              "      if (!google.colab.kernel.accessAllowed) {\n",
+              "        return;\n",
+              "      }\n",
+              "      const div = document.createElement('div');\n",
+              "      const label = document.createElement('label');\n",
+              "      label.textContent = `Downloading \"${filename}\": `;\n",
+              "      div.appendChild(label);\n",
+              "      const progress = document.createElement('progress');\n",
+              "      progress.max = size;\n",
+              "      div.appendChild(progress);\n",
+              "      document.body.appendChild(div);\n",
+              "\n",
+              "      const buffers = [];\n",
+              "      let downloaded = 0;\n",
+              "\n",
+              "      const channel = await google.colab.kernel.comms.open(id);\n",
+              "      // Send a message to notify the kernel that we're ready.\n",
+              "      channel.send({})\n",
+              "\n",
+              "      for await (const message of channel.messages) {\n",
+              "        // Send a message to notify the kernel that we're ready.\n",
+              "        channel.send({})\n",
+              "        if (message.buffers) {\n",
+              "          for (const buffer of message.buffers) {\n",
+              "            buffers.push(buffer);\n",
+              "            downloaded += buffer.byteLength;\n",
+              "            progress.value = downloaded;\n",
+              "          }\n",
+              "        }\n",
+              "      }\n",
+              "      const blob = new Blob(buffers, {type: 'application/binary'});\n",
+              "      const a = document.createElement('a');\n",
+              "      a.href = window.URL.createObjectURL(blob);\n",
+              "      a.download = filename;\n",
+              "      div.appendChild(a);\n",
+              "      a.click();\n",
+              "      div.remove();\n",
+              "    }\n",
+              "  "
+            ]
+          },
+          "metadata": {}
+        },
+        {
+          "output_type": "display_data",
+          "data": {
+            "text/plain": [
+              "<IPython.core.display.Javascript object>"
+            ],
+            "application/javascript": [
+              "download(\"download_08c3421d-a0dd-4fe5-9e77-5fb34c38f99f\", \"vectorizador_tfidf.pkl\", 7639)"
+            ]
+          },
+          "metadata": {}
+        },
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Descargando 'mejor_modelo_cabecera.keras' (esto puede tardar unos segundos por el peso)...\n"
+          ]
+        },
+        {
+          "output_type": "display_data",
+          "data": {
+            "text/plain": [
+              "<IPython.core.display.Javascript object>"
+            ],
+            "application/javascript": [
+              "\n",
+              "    async function download(id, filename, size) {\n",
+              "      if (!google.colab.kernel.accessAllowed) {\n",
+              "        return;\n",
+              "      }\n",
+              "      const div = document.createElement('div');\n",
+              "      const label = document.createElement('label');\n",
+              "      label.textContent = `Downloading \"${filename}\": `;\n",
+              "      div.appendChild(label);\n",
+              "      const progress = document.createElement('progress');\n",
+              "      progress.max = size;\n",
+              "      div.appendChild(progress);\n",
+              "      document.body.appendChild(div);\n",
+              "\n",
+              "      const buffers = [];\n",
+              "      let downloaded = 0;\n",
+              "\n",
+              "      const channel = await google.colab.kernel.comms.open(id);\n",
+              "      // Send a message to notify the kernel that we're ready.\n",
+              "      channel.send({})\n",
+              "\n",
+              "      for await (const message of channel.messages) {\n",
+              "        // Send a message to notify the kernel that we're ready.\n",
+              "        channel.send({})\n",
+              "        if (message.buffers) {\n",
+              "          for (const buffer of message.buffers) {\n",
+              "            buffers.push(buffer);\n",
+              "            downloaded += buffer.byteLength;\n",
+              "            progress.value = downloaded;\n",
+              "          }\n",
+              "        }\n",
+              "      }\n",
+              "      const blob = new Blob(buffers, {type: 'application/binary'});\n",
+              "      const a = document.createElement('a');\n",
+              "      a.href = window.URL.createObjectURL(blob);\n",
+              "      a.download = filename;\n",
+              "      div.appendChild(a);\n",
+              "      a.click();\n",
+              "      div.remove();\n",
+              "    }\n",
+              "  "
+            ]
+          },
+          "metadata": {}
+        },
+        {
+          "output_type": "display_data",
+          "data": {
+            "text/plain": [
+              "<IPython.core.display.Javascript object>"
+            ],
+            "application/javascript": [
+              "download(\"download_54c1fd33-a0a1-4263-b251-6b0bcd4092cd\", \"mejor_modelo_cabecera.keras\", 17167433)"
+            ]
+          },
+          "metadata": {}
         }
       ]
     },
