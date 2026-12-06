@@ -3,44 +3,121 @@ import streamlit as st
 import requests
 from PIL import Image
 import io
+import os
+import json
+import joblib
+import numpy as np
+from tensorflow import keras
 
-st.set_page_config(page_title="ATMA - Portal Inteligente de Logistica", layout="wide")
-st.title("🚜 ATMA - Sistema Hibrido de Clasificacion y Coordinacion Logistica")
+st.set_page_config(page_title="ATMA - Portal Inteligente de Logística", layout="wide")
+st.title("🚜 ATMA - Sistema Híbrido de Clasificación y Coordinación Logística")
 st.markdown("---")
 
-# URL de la API del Agente (Flask)
-API_URL = "http://localhost:5000/agent/coordination"
-HEALTH_URL = "http://localhost:5000/health"
+# ========================================== 
+# CLASE DEL AGENTE INTEGRADA PARA FUNCIONAMIENTO LOCAL/AUTÓNOMO
+# ==========================================
+class AgenteHibridoATMA:
+    def __init__(self, ruta_svm="resultados_texto_atma/modelo_svm.pkl",
+                 ruta_tfidf="resultados_texto_atma/vectorizador_tfidf.pkl",
+                 ruta_cnn="resultados_visual_atma/mejor_modelo_cabecera.keras",
+                 ruta_clases="resultados_visual_atma/clases.json"):
+        try:
+            self.vectorizador = joblib.load(ruta_tfidf)
+            self.modelo_texto = joblib.load(ruta_svm)
+            self.nlp_listo = True
+        except Exception as e:
+            self.nlp_listo = False
 
-# Verificacion de estado de la API
-try:
-    status = requests.get(HEALTH_URL).json()
-    api_online = status.get("status") == "online"
-except:
-    api_online = False
+        try:
+            self.modelo_visual = keras.models.load_model(ruta_cnn)
+            if os.path.exists(ruta_clases):
+                with open(ruta_clases, 'r') as f:
+                    self.clases_visuales = json.load(f)
+            else:
+                self.clases_visuales = ['aspersora', 'cabezal', 'cosechadora', 'desespigadora', 'sembradora', 'tractor', 'trilladora']
+            self.visual_listo = True
+        except Exception as e:
+            self.modelo_visual = None
+            self.clases_visuales = ['aspersora', 'cabezal', 'cosechadora', 'desespigadora', 'sembradora', 'tractor', 'trilladora']
+            self.visual_listo = False
 
-# Barra lateral de control
+    def procesar_solicitud(self, texto=None, ruta_imagen=None):
+        intencion = "DESCONOCIDA"
+        maquinaria = "DESCONOCIDA"
+        confianza_visual = 0.0
+
+        if texto and self.nlp_listo:
+            texto_prep = texto.lower().strip()
+            vector = self.vectorizador.transform([texto_prep])
+            intencion = self.modelo_texto.predict(vector)[0]
+
+        if ruta_imagen and self.visual_listo:
+            try:
+                img = keras.utils.load_img(ruta_imagen, target_size=(224, 224))
+                arr = keras.utils.img_to_array(img)
+                arr = np.expand_dims(arr, axis=0)
+                preds = self.modelo_visual.predict(arr, verbose=0)[0]
+                idx = np.argmax(preds)
+                maquinaria = self.clases_visuales[idx]
+                confianza_visual = float(preds[idx])
+            except:
+                maquinaria = "ERROR_PROCESAMIENTO"
+
+        prioridad = "NORMAL"
+        alerta_urgencia = False
+
+        if texto and any(palabra in texto.lower() for palabra in ["urgente", "inmediato", "ahora", "rapido"]):
+            prioridad = "ALTA"
+            alerta_urgencia = True
+
+        if intencion == "URGENCIA_CAMBIO":
+            prioridad = "ALTA"
+
+        return {
+            "estado": "exito",
+            "analisis_deliberativo": {
+                "intencion_detectada": intencion,
+                "maquinaria_detectada": maquinaria,
+                "confianza_visual": round(confianza_visual, 4)
+            },
+            "analisis_reactivo": {
+                "prioridad_asignada": prioridad,
+                "alerta_urgencia_disparada": alerta_urgencia
+            },
+            "accion_sugerida": f"Asignar unidad logística para {maquinaria.upper()} con prioridad {prioridad}"
+        }
+
+# Inicializar agente de forma persistente en memoria
+@st.cache_resource
+def obtener_agente():
+    return AgenteHibridoATMA()
+
+agente_local = obtener_agente()
+
+# Barra lateral de control e información
 st.sidebar.header("📡 Estado de la Infraestructura")
-if api_online:
-    st.sidebar.success("API REST: Conectada y en Linea")
+if agente_local.nlp_listo and agente_local.visual_listo:
+    st.sidebar.success("Modelos de IA: Cargados Localmente")
+elif agente_local.nlp_listo:
+    st.sidebar.warning("Modelos de IA: NLP cargado / Visual no encontrado")
 else:
-    st.sidebar.error("API REST: Desconectada (Inicie el servidor Flask)")
+    st.sidebar.error("Modelos de IA: No cargados. Verifique las carpetas de resultados")
 
-st.sidebar.info("Este portal coordina las solicitudes de movimiento de maquinaria agricola integrando algoritmos de NLP (SVM) y Vision (EfficientNetB0).")
+st.sidebar.info("Esta interfaz procesa solicitudes de movimiento de maquinaria agrícola ejecutando modelos NLP (SVM) y de Visión (EfficientNetB0) de forma autónoma.")
 
-# Division de Layout
+# División de Layout
 col1, col2 = st.columns(2)
 
 with col1:
     st.subheader("💬 Solicitud Conversacional (Texto)")
     texto_usuario = st.text_area(
-        "Escriba su peticion o reporte de transporte:",
+        "Escriba su petición o reporte de transporte:",
         placeholder="Ejemplo: Necesito urgentemente programar la entrega de la sembradora para mañana temprano..."
     )
 
 with col2:
-    st.subheader("📸 Verificacion Visual de Maquinaria (Imagen)")
-    archivo_imagen = st.file_uploader("Cargar fotografia del equipo agricola:", type=["jpg", "jpeg", "png"])
+    st.subheader("📸 Verificación Visual de Maquinaria (Imagen)")
+    archivo_imagen = st.file_uploader("Cargar fotografía del equipo agrícola:", type=["jpg", "jpeg", "png"])
 
     if archivo_imagen is not None:
         imagen = Image.open(archivo_imagen)
@@ -52,49 +129,33 @@ if st.button("🚀 Procesar Solicitud con Agente Inteligente"):
     if not texto_usuario and archivo_imagen is None:
         st.warning("Debe ingresar al menos un texto o cargar una imagen.")
     else:
-        with st.spinner("El agente hibrido esta analizando los datos..."):
-            # Guardamos la imagen localmente de ser necesario o la simulamos para el API
+        with st.spinner("El agente híbrido está analizando los datos..."):
             ruta_local_img = None
             if archivo_imagen is not None:
-                # En un entorno real se subiria el binario o se guardaria de forma temporal
                 with open("temp_web_upload.jpg", "wb") as f:
                     f.write(archivo_imagen.getbuffer())
                 ruta_local_img = "temp_web_upload.jpg"
 
-            # Payload para la API REST
-            payload = {
-                "texto": texto_usuario if texto_usuario else None,
-                "ruta_imagen": ruta_local_img
-            }
-
             try:
-                # Si la API no esta en linea local, corremos la inferencia usando la logica importada del Agente
-                # para garantizar funcionamiento directo
-                if api_online:
-                    response = requests.post(API_URL, json=payload)
-                    resultado = response.json()
-                else:
-                    # Fallback directo al objeto Agente cargado en el kernel de Python
-                    from __main__ import agente
-                    resultado = agente.procesar_solicitud(texto=payload["texto"], ruta_imagen=payload["ruta_imagen"])
+                # Ejecución autónoma utilizando el modelo cargado directamente en Streamlit
+                resultado = agente_local.procesar_solicitud(texto=texto_usuario, ruta_imagen=ruta_local_img)
 
-                # Despliegue de Resultados
-                st.success("¡Analisis del Agente Completado!")
+                st.success("¡Análisis del Agente Completado con Éxito!")
 
                 res_col1, res_col2 = st.columns(2)
 
                 with res_col1:
                     st.metric(label="Prioridad Asignada", value=resultado["analisis_reactivo"]["prioridad_asignada"])
-                    st.markdown(f"**Accion Sugerida:** {resultado['accion_sugerida']}")
+                    st.markdown(f"**Acción Sugerida:** {resultado['accion_sugerida']}")
 
                 with res_col2:
                     st.markdown("### 🧠 Capa Deliberativa (ML/DL)")
-                    st.write(f"**Intencion**: {resultado['analisis_deliberativo']['intencion_detectada']}")
+                    st.write(f"**Intención**: {resultado['analisis_deliberativo']['intencion_detectada']}")
                     st.write(f"**Maquinaria Identificada**: {resultado['analisis_deliberativo']['maquinaria_detectada']}")
-                    st.write(f"**Confianza de Deteccion**: {resultado['analisis_deliberativo']['confianza_visual']:.4f}")
+                    st.write(f"**Confianza de Detección**: {resultado['analisis_deliberativo']['confianza_visual']:.4f}")
 
                 if resultado["analisis_reactivo"]["alerta_urgencia_disparada"]:
-                    st.error("🚨 ALERTA GATILLO: La solicitud contiene terminos de atencion prioritaria o intencion de emergencia.")
+                    st.error("🚨 ALERTA GATILLO: La solicitud contiene términos de atención prioritaria o intención de emergencia.")
 
             except Exception as e:
                 st.error(f"Error al procesar la solicitud: {e}")
